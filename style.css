@@ -15,8 +15,7 @@ body {
   margin: 40px auto;
   display: flex;
   overflow: hidden;
-  background:
-    linear-gradient(120deg, #052735 0%, #101526 52%, #221236 100%);
+  background: linear-gradient(120deg, #052735 0%, #101526 52%, #221236 100%);
 }
 
 .sidebar {
@@ -25,10 +24,30 @@ body {
   background: rgba(0, 0, 0, 0.25);
 }
 
-.auth-link {
-  margin: 0 0 20px;
-  font-size: 14px;
+.profile-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 0 34px;
+  border: 1px solid rgba(59, 214, 169, 0.35);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  color: #3bd6a9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 23px;
   cursor: pointer;
+  overflow: hidden;
+}
+
+.profile-icon:hover {
+  background: rgba(59, 214, 169, 0.18);
+}
+
+.profile-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 nav {
@@ -163,9 +182,14 @@ nav {
   color: white;
 }
 
-.buy-btn:hover {
+.buy-btn:hover:not(:disabled) {
   background: #3bd6a9;
   color: #061a18;
+}
+
+.buy-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .main-btn {
@@ -181,8 +205,6 @@ nav {
   cursor: pointer;
   font-family: inherit;
 }
-
-/* AUTH */
 
 .auth-page {
   min-height: 650px;
@@ -238,8 +260,6 @@ nav {
   font-size: 12px;
   cursor: pointer;
 }
-
-/* DETAILS */
 
 .back-btn {
   margin-bottom: 30px;
@@ -327,15 +347,6 @@ nav {
   color: #aaa;
 }
 
-.more-title {
-  margin-top: 55px;
-  font-size: 38px;
-  letter-spacing: 4px;
-  font-weight: 400;
-}
-
-/* PROFILE */
-
 .profile-page {
   display: flex;
   gap: 40px;
@@ -377,13 +388,17 @@ nav {
   line-height: 1.5;
 }
 
-/* CREATE PROFILE */
+.profile-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
 
 .profile-create-card {
   position: relative;
   width: 760px;
   min-height: 720px;
-  padding: 62px 66px;
+  padding: 20px 20px;
 }
 
 .profile-close {
@@ -481,12 +496,10 @@ nav {
 
 .profile-create-btn {
   display: block;
-  width: 160px;
-  height: 34px;
+  width: 170px;
+  height: 38px;
   margin: 0 auto;
 }
-
-/* CREATE NFT */
 
 .create-page {
   display: grid;
@@ -514,8 +527,6 @@ nav {
   background: rgba(0,0,0,0.18);
   color: white;
 }
-
-/* TOAST */
 
 #toastBox {
   position: fixed;

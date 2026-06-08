@@ -2,6 +2,7 @@ const defaultNFTs = [
   {
     id: 1,
     creator: "KKSpecial",
+    owner: "market",
     title: "Nightmare (pt.15) 10X10",
     collection: "Collection of nightmares",
     category: "Games",
@@ -9,11 +10,13 @@ const defaultNFTs = [
     likes: 43,
     image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=700",
     description: "Dark fantasy NFT from the Collection of nightmares. A mysterious digital item with unique visual style.",
-    comments: [{ user: "MorganNFT", text: "Looks really atmospheric." }]
+    comments: [{ user: "MorganNFT", text: "Looks really atmospheric." }],
+    forSale: true
   },
   {
     id: 2,
     creator: "MorganNFT",
+    owner: "market",
     title: "King Bored Ape #2414",
     collection: "Apes",
     category: "Collectibles",
@@ -21,11 +24,13 @@ const defaultNFTs = [
     likes: 88,
     image: "https://images.unsplash.com/photo-1634986666676-ec8fd927c23d?w=700",
     description: "Collectible ape NFT with bright colors and unique attributes. Created for digital art collectors.",
-    comments: [{ user: "KKSpecial", text: "This is a beautiful NFT." }]
+    comments: [{ user: "KKSpecial", text: "This is a beautiful NFT." }],
+    forSale: true
   },
   {
     id: 3,
     creator: "User-71068",
+    owner: "market",
     title: "HorseNFT #1332",
     collection: "GALLERY_13",
     category: "Games",
@@ -33,11 +38,13 @@ const defaultNFTs = [
     likes: 24,
     image: "https://images.unsplash.com/photo-1566251037378-5e04e3bec343?w=700",
     description: "Digital horse NFT from GALLERY_13. This item combines gaming aesthetics and collectible value.",
-    comments: []
+    comments: [],
+    forSale: true
   },
   {
     id: 4,
     creator: "Angelina2022",
+    owner: "market",
     title: "USSR 2.Edition 07",
     collection: "USSR",
     category: "Collectibles",
@@ -45,15 +52,16 @@ const defaultNFTs = [
     likes: 93,
     image: "https://images.unsplash.com/photo-1618172193622-ae2d025f4032?w=700",
     description: "Abstract collectible NFT inspired by geometric shapes, interior design and digital minimalism.",
-    comments: []
+    comments: [],
+    forSale: true
   }
 ];
 
 const content = document.getElementById("content");
-const authLink = document.getElementById("authLink");
+const authBtn = document.getElementById("authBtn");
+const profileIconText = document.getElementById("profileIconText");
 
 const navHome = document.getElementById("navHome");
-const navProfile = document.getElementById("navProfile");
 const navMyNfts = document.getElementById("navMyNfts");
 const navCreate = document.getElementById("navCreate");
 
@@ -62,9 +70,8 @@ let users = loadData("users", []);
 let currentUser = loadData("currentUser", null);
 let myCollection = loadData("myCollection", []);
 
-if (!Array.isArray(nfts) || nfts.length === 0) {
-  nfts = defaultNFTs;
-}
+normalizeData();
+saveData();
 
 function loadData(key, fallback) {
   try {
@@ -73,6 +80,26 @@ function loadData(key, fallback) {
   } catch {
     return fallback;
   }
+}
+
+function normalizeData() {
+  if (!Array.isArray(nfts) || nfts.length === 0) {
+    nfts = defaultNFTs;
+  }
+
+  nfts = nfts.map((nft) => ({
+    ...nft,
+    owner: nft.owner || "market",
+    comments: nft.comments || [],
+    forSale: nft.forSale !== false
+  }));
+
+  myCollection = myCollection.map((nft) => ({
+    ...nft,
+    owner: nft.owner || currentUser?.login || "unknown",
+    comments: nft.comments || [],
+    forSale: nft.forSale || false
+  }));
 }
 
 function saveData() {
@@ -96,12 +123,18 @@ function showToast(message, type = "success") {
   }, 3000);
 }
 
-function updateAuthText() {
-  authLink.textContent = currentUser ? `Logout (${currentUser.login})` : "Login/Register";
+function updateAuthIcon() {
+  if (currentUser && currentUser.avatar) {
+    profileIconText.innerHTML = `<img src="${currentUser.avatar}" alt="profile">`;
+    authBtn.title = `Profile (${currentUser.login})`;
+  } else {
+    profileIconText.textContent = "👤";
+    authBtn.title = currentUser ? `Profile (${currentUser.login})` : "Login/Register";
+  }
 }
 
 function setActiveNav(activeButton) {
-  [navHome, navProfile, navMyNfts, navCreate].forEach((btn) => {
+  [navHome, navMyNfts, navCreate].forEach((btn) => {
     btn.classList.remove("active");
   });
 
@@ -119,7 +152,9 @@ function renderLayout(title, body) {
 
 function renderNFTList() {
   setActiveNav(navHome);
-  updateAuthText();
+  updateAuthIcon();
+
+  const marketNFTs = nfts.filter((nft) => nft.forSale === true);
 
   renderLayout(
     "NFT’S",
@@ -127,17 +162,16 @@ function renderNFTList() {
     <div class="search-box">
       <input id="searchInput" type="text" placeholder="Search" />
     </div>
-
     <section id="nftList" class="nft-grid"></section>
     `
   );
 
-  drawCards(nfts, "nftList");
+  drawMarketCards(marketNFTs, "nftList");
 
   document.getElementById("searchInput").addEventListener("input", function () {
     const value = this.value.toLowerCase();
 
-    const filtered = nfts.filter((nft) => {
+    const filtered = marketNFTs.filter((nft) => {
       return (
         nft.title.toLowerCase().includes(value) ||
         nft.creator.toLowerCase().includes(value) ||
@@ -145,18 +179,18 @@ function renderNFTList() {
       );
     });
 
-    drawCards(filtered, "nftList");
+    drawMarketCards(filtered, "nftList");
   });
 }
 
-function drawCards(list, containerId) {
+function drawMarketCards(list, containerId) {
   const container = document.getElementById(containerId);
+  container.innerHTML = "";
 
-  if (!container) {
+  if (list.length === 0) {
+    container.innerHTML = `<p class="notice">No NFT's for sale.</p>`;
     return;
   }
-
-  container.innerHTML = "";
 
   list.forEach((nft) => {
     const card = document.createElement("div");
@@ -168,12 +202,10 @@ function drawCards(list, containerId) {
         <div class="creator">${nft.creator} ♥ ${nft.likes}</div>
         <div class="collection">${nft.collection}</div>
         <h3 class="nft-title">${nft.title}</h3>
-
         <div class="meta">
           <span>Category</span>
           <span>${nft.category}</span>
         </div>
-
         <p class="price">${nft.price}</p>
         <button class="buy-btn">Buy</button>
       </div>
@@ -240,9 +272,7 @@ function register() {
     return;
   }
 
-  const exists = users.some((user) => user.login === loginValue);
-
-  if (exists) {
+  if (users.some((user) => user.login === loginValue)) {
     showToast("User already exists", "error");
     return;
   }
@@ -258,7 +288,7 @@ function register() {
   currentUser = newUser;
 
   saveData();
-  updateAuthText();
+  updateAuthIcon();
   showToast("Account created successfully");
   renderNFTList();
 }
@@ -279,9 +309,7 @@ function login() {
     return;
   }
 
-  const user = users.find((user) => {
-    return user.login === loginValue && user.password === password;
-  });
+  const user = users.find((user) => user.login === loginValue && user.password === password);
 
   if (!user) {
     showToast("Wrong password", "error");
@@ -291,7 +319,7 @@ function login() {
   currentUser = user;
 
   saveData();
-  updateAuthText();
+  updateAuthIcon();
   showToast("Login successful");
   renderNFTList();
 }
@@ -299,13 +327,13 @@ function login() {
 function logout() {
   currentUser = null;
   saveData();
-  updateAuthText();
+  updateAuthIcon();
   showToast("Logged out");
   renderNFTList();
 }
 
 function renderNFTDetails(id) {
-  const nft = nfts.find((item) => item.id === id);
+  const nft = nfts.find((item) => item.id === id) || myCollection.find((item) => item.id === id);
 
   if (!nft) {
     renderNFTList();
@@ -322,7 +350,6 @@ function renderNFTDetails(id) {
     <section class="details-page">
       <div>
         <img class="details-image" src="${nft.image}" alt="${nft.title}">
-
         <h2>NFT description</h2>
         <p class="description">${nft.description}</p>
       </div>
@@ -330,28 +357,14 @@ function renderNFTDetails(id) {
       <div>
         <h1 class="details-title">${nft.title}</h1>
 
-        <div class="info-row">
-          <span>Collection</span>
-          <b>${nft.collection}</b>
-        </div>
-
-        <div class="info-row">
-          <span>Category</span>
-          <b>${nft.category}</b>
-        </div>
-
-        <div class="info-row">
-          <span>Creator</span>
-          <b>${nft.creator}</b>
-        </div>
-
-        <div class="info-row">
-          <span>Price</span>
-          <b>${nft.price}</b>
-        </div>
+        <div class="info-row"><span>Collection</span><b>${nft.collection}</b></div>
+        <div class="info-row"><span>Category</span><b>${nft.category}</b></div>
+        <div class="info-row"><span>Creator</span><b>${nft.creator}</b></div>
+        <div class="info-row"><span>Owner</span><b>${nft.owner}</b></div>
+        <div class="info-row"><span>Price</span><b>${nft.price}</b></div>
 
         <div class="details-buttons">
-          <button class="main-btn" onclick="buyNFT(${nft.id})">Buy</button>
+          ${nft.forSale ? `<button class="main-btn" onclick="buyNFT(${nft.id})">Buy</button>` : ""}
           <button class="secondary-btn" onclick="likeNFT(${nft.id})">♥ Vote (${nft.likes})</button>
         </div>
 
@@ -370,14 +383,10 @@ function renderNFTDetails(id) {
         }
       </div>
     </section>
-
-    <h1 class="more-title">More NFT's</h1>
-    <section id="moreNfts" class="nft-grid"></section>
     `
   );
 
   renderComments(nft);
-  drawCards(nfts.filter((item) => item.id !== id).slice(0, 4), "moreNfts");
 }
 
 function renderComments(nft) {
@@ -389,14 +398,12 @@ function renderComments(nft) {
   }
 
   commentsBox.innerHTML = nft.comments
-    .map((comment) => {
-      return `
-        <div class="comment">
-          <b>${comment.user}</b>
-          <p>${comment.text}</p>
-        </div>
-      `;
-    })
+    .map((comment) => `
+      <div class="comment">
+        <b>${comment.user}</b>
+        <p>${comment.text}</p>
+      </div>
+    `)
     .join("");
 }
 
@@ -414,23 +421,25 @@ function addComment(id) {
     return;
   }
 
-  const nft = nfts.find((item) => item.id === id);
+  const nft = nfts.find((item) => item.id === id) || myCollection.find((item) => item.id === id);
 
   nft.comments.push({
     user: currentUser.login,
     text
   });
 
+  syncNFT(nft);
   saveData();
   showToast("Comment added");
   renderNFTDetails(id);
 }
 
 function likeNFT(id) {
-  const nft = nfts.find((item) => item.id === id);
+  const nft = nfts.find((item) => item.id === id) || myCollection.find((item) => item.id === id);
 
   nft.likes += 1;
 
+  syncNFT(nft);
   saveData();
   showToast("Vote added");
   renderNFTDetails(id);
@@ -445,28 +454,37 @@ function buyNFT(id) {
 
   const nft = nfts.find((item) => item.id === id);
 
-  const alreadyBought = myCollection.some((item) => {
-    return item.id === nft.id && item.owner === currentUser.login;
-  });
-
-  if (alreadyBought) {
-    showToast("This NFT is already in your collection", "error");
+  if (!nft || !nft.forSale) {
+    showToast("NFT is not available for sale", "error");
     return;
   }
 
-  myCollection.push({
+  if (nft.owner === currentUser.login) {
+    showToast("You already own this NFT", "error");
+    return;
+  }
+
+  nft.forSale = false;
+  nft.owner = currentUser.login;
+
+  const ownedNFT = {
     ...nft,
     owner: currentUser.login,
+    forSale: false,
     purchaseId: Date.now()
-  });
+  };
+
+  myCollection = myCollection.filter((item) => item.id !== id);
+  myCollection.unshift(ownedNFT);
 
   saveData();
   showToast(`${nft.title} purchased successfully`);
+  renderNFTList();
 }
 
 function renderProfile() {
-  setActiveNav(navProfile);
-  updateAuthText();
+  setActiveNav(null);
+  updateAuthIcon();
 
   if (!currentUser) {
     showToast("Login first", "error");
@@ -479,17 +497,17 @@ function renderProfile() {
     `
     <section class="profile-page">
       <div class="avatar-circle">
-        ${
-          currentUser.avatar
-            ? `<img src="${currentUser.avatar}" alt="${currentUser.login}">`
-            : "👤"
-        }
+        ${currentUser.avatar ? `<img src="${currentUser.avatar}" alt="${currentUser.login}">` : "👤"}
       </div>
 
       <div class="profile-info">
         <h2>${currentUser.login}</h2>
         <p>${currentUser.bio || "No bio yet."}</p>
-        <button class="main-btn" onclick="renderCreateProfile()">Edit profile</button>
+
+        <div class="profile-actions">
+          <button class="main-btn" onclick="renderCreateProfile()">Edit profile</button>
+          <button class="secondary-btn" onclick="logout()">Logout</button>
+        </div>
       </div>
     </section>
     `
@@ -519,35 +537,19 @@ function renderCreateProfile() {
         <input id="profileAvatarFile" type="file" accept="image/*" hidden>
 
         <p class="upload-hint">
-          You can upload PNG/JPG from computer<br>
+          Upload PNG/JPG from computer<br>
           or paste image URL below.
         </p>
       </div>
 
       <label class="profile-label">Avatar URL</label>
-      <input 
-        id="profileAvatarUrl" 
-        class="profile-input" 
-        type="text" 
-        placeholder="https://example.com/avatar.jpg"
-      >
+      <input id="profileAvatarUrl" class="profile-input" type="text" placeholder="https://example.com/avatar.jpg">
 
       <label class="profile-label">Username</label>
-      <input 
-        id="profileUsername" 
-        class="profile-input" 
-        type="text" 
-        placeholder="Dave Mustaine" 
-        value="${currentUser.login}"
-      >
+      <input id="profileUsername" class="profile-input" type="text" placeholder="Username" value="${currentUser.login}">
 
       <label class="profile-label">Bio</label>
-      <textarea 
-        id="profileBio" 
-        class="profile-textarea" 
-        maxlength="350" 
-        placeholder="Write something about yourself"
-      >${currentUser.bio || ""}</textarea>
+      <textarea id="profileBio" class="profile-textarea" maxlength="350" placeholder="Write something about yourself">${currentUser.bio || ""}</textarea>
 
       <p class="symbols-count">350/350 Symbols left</p>
 
@@ -582,34 +584,32 @@ function saveProfile() {
       if (user.login === oldLogin && user.password === currentUser.password) {
         return currentUser;
       }
-
       return user;
     });
 
     myCollection = myCollection.map((nft) => {
       if (nft.owner === oldLogin) {
-        return {
-          ...nft,
-          owner: username
-        };
+        return { ...nft, owner: username };
       }
+      return nft;
+    });
 
+    nfts = nfts.map((nft) => {
+      if (nft.owner === oldLogin) {
+        return { ...nft, owner: username };
+      }
       return nft;
     });
 
     saveData();
-    updateAuthText();
+    updateAuthIcon();
     showToast("Profile saved successfully");
     renderProfile();
   }
 
   if (avatarFile) {
     const reader = new FileReader();
-
-    reader.onload = function () {
-      updateUser(reader.result);
-    };
-
+    reader.onload = () => updateUser(reader.result);
     reader.readAsDataURL(avatarFile);
     return;
   }
@@ -624,7 +624,7 @@ function saveProfile() {
 
 function renderMyNFTs() {
   setActiveNav(navMyNfts);
-  updateAuthText();
+  updateAuthIcon();
 
   if (!currentUser) {
     showToast("Login first", "error");
@@ -634,24 +634,78 @@ function renderMyNFTs() {
 
   const owned = myCollection.filter((item) => item.owner === currentUser.login);
 
-  renderLayout(
-    "My NFT’S",
-    `<section id="myNfts" class="nft-grid"></section>`
-  );
+  renderLayout("My NFT’S", `<section id="myNfts" class="nft-grid"></section>`);
 
   const container = document.getElementById("myNfts");
 
   if (owned.length === 0) {
-    container.innerHTML = `<p class="notice">You have not bought any NFT yet.</p>`;
+    container.innerHTML = `<p class="notice">You have not bought or created any NFT yet.</p>`;
     return;
   }
 
-  drawCards(owned, "myNfts");
+  container.innerHTML = "";
+
+  owned.forEach((nft) => {
+    const card = document.createElement("div");
+    card.className = "nft-card";
+
+    card.innerHTML = `
+      <img src="${nft.image}" alt="${nft.title}">
+      <div class="card-body">
+        <div class="creator">Owner: ${nft.owner}</div>
+        <div class="collection">${nft.collection}</div>
+        <h3 class="nft-title">${nft.title}</h3>
+        <div class="meta">
+          <span>Category</span>
+          <span>${nft.category}</span>
+        </div>
+        <p class="price">${nft.price}</p>
+        ${
+          nft.forSale
+            ? `<button class="buy-btn" disabled>Already on sale</button>`
+            : `<button class="buy-btn list-sale-btn">List for sale</button>`
+        }
+      </div>
+    `;
+
+    card.querySelector("img").addEventListener("click", () => renderNFTDetails(nft.id));
+    card.querySelector(".nft-title").addEventListener("click", () => renderNFTDetails(nft.id));
+
+    const saleBtn = card.querySelector(".list-sale-btn");
+    if (saleBtn) {
+      saleBtn.addEventListener("click", () => listNFTForSale(nft.id));
+    }
+
+    container.appendChild(card);
+  });
+}
+
+function listNFTForSale(id) {
+  const ownedNFT = myCollection.find((item) => item.id === id && item.owner === currentUser.login);
+
+  if (!ownedNFT) {
+    showToast("NFT not found in your collection", "error");
+    return;
+  }
+
+  ownedNFT.forSale = true;
+
+  const marketNFT = {
+    ...ownedNFT,
+    forSale: true
+  };
+
+  nfts = nfts.filter((item) => item.id !== id);
+  nfts.unshift(marketNFT);
+
+  saveData();
+  showToast(`${ownedNFT.title} listed for sale`);
+  renderMyNFTs();
 }
 
 function renderCreateNFT() {
   setActiveNav(navCreate);
-  updateAuthText();
+  updateAuthIcon();
 
   if (!currentUser) {
     showToast("Login first", "error");
@@ -685,7 +739,7 @@ function renderCreateNFT() {
         <input id="newCollection" class="form-input" type="text" placeholder="Collection name">
 
         <label>Price</label>
-        <input id="newPrice" class="form-input" type="text" placeholder="$49.99">
+        <input id="newPrice" class="form-input" type="number" min="1" step="0.01" placeholder="49.99">
 
         <button class="main-btn" onclick="createNFT()">Create!</button>
       </div>
@@ -698,13 +752,18 @@ function createNFT() {
   const title = document.getElementById("newTitle").value.trim();
   const category = document.getElementById("newCategory").value.trim();
   const collection = document.getElementById("newCollection").value.trim();
-  const price = document.getElementById("newPrice").value.trim();
+  const priceValue = document.getElementById("newPrice").value.trim();
   const description = document.getElementById("newDescription").value.trim();
   const imageUrl = document.getElementById("newImageUrl").value.trim();
   const imageFile = document.getElementById("newImageFile").files[0];
 
-  if (!title || !category || !collection || !price || !description) {
+  if (!title || !category || !collection || !priceValue || !description) {
     showToast("Fill all required fields", "error");
+    return;
+  }
+
+  if (Number(priceValue) <= 0) {
+    showToast("Price must be greater than 0", "error");
     return;
   }
 
@@ -717,29 +776,27 @@ function createNFT() {
     const newNFT = {
       id: Date.now(),
       creator: currentUser.login,
+      owner: currentUser.login,
       title,
       collection,
       category,
-      price,
+      price: `$${Number(priceValue).toFixed(2)}`,
       likes: 0,
       image: imageData,
       description,
-      comments: []
+      comments: [],
+      forSale: false
     };
 
-    nfts.unshift(newNFT);
+    myCollection.unshift(newNFT);
     saveData();
-    showToast("NFT created successfully");
-    renderNFTList();
+    showToast("NFT created and added to your collection");
+    renderMyNFTs();
   }
 
   if (imageFile) {
     const reader = new FileReader();
-
-    reader.onload = function () {
-      addNFT(reader.result);
-    };
-
+    reader.onload = () => addNFT(reader.result);
     reader.readAsDataURL(imageFile);
     return;
   }
@@ -747,18 +804,33 @@ function createNFT() {
   addNFT(imageUrl);
 }
 
-authLink.addEventListener("click", () => {
+function syncNFT(updatedNFT) {
+  nfts = nfts.map((nft) => {
+    if (nft.id === updatedNFT.id) {
+      return { ...nft, ...updatedNFT };
+    }
+    return nft;
+  });
+
+  myCollection = myCollection.map((nft) => {
+    if (nft.id === updatedNFT.id) {
+      return { ...nft, ...updatedNFT };
+    }
+    return nft;
+  });
+}
+
+authBtn.addEventListener("click", () => {
   if (currentUser) {
-    logout();
+    renderProfile();
   } else {
     renderLogin();
   }
 });
 
 navHome.addEventListener("click", renderNFTList);
-navProfile.addEventListener("click", renderProfile);
 navMyNfts.addEventListener("click", renderMyNFTs);
 navCreate.addEventListener("click", renderCreateNFT);
 
-updateAuthText();
+updateAuthIcon();
 renderNFTList();
